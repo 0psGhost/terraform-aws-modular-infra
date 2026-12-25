@@ -8,7 +8,7 @@ terraform {
 }
 
 provider "aws" {
-  region = "us-east-1"
+  region = "<your-aws-region>"
   default_tags {
     tags = {
       Environment = var.environment

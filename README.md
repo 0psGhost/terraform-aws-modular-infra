@@ -1,11 +1,12 @@
 # Modular Terraform AWS Infrastructure
 
-A reusable, modular Terraform project that provisions a multi-AZ AWS network and compute stack—including a VPC with public and private subnets, custom Security Groups, IAM roles with an Instance Profile, EC2 instances, and an Application Load Balancer (ALB)—using environment-based dynamic naming (`project_name` + `environment`).
+A reusable, modular Terraform project that provisions a multi-AZ AWS network and compute stack—including a VPC with public and private subnets, custom Security Groups, IAM roles with an Instance Profile, EC2 instances, and an Application Load Balancer (ALB)—using environment-based dynamic naming (`project_name` + `environment`) and native S3 state locking.
 
 ---
 
 ## Architecture Overview
 
+- **Remote State (`backend.tf`):** Stores Terraform state in an S3 bucket and uses S3 native state locking (`use_lockfile = true`) without requiring a separate DynamoDB table.
 - **VPC (`modules/vpc`):** Provisions a custom VPC, Internet Gateway, route tables, and configurable lists of public and private subnets distributed across multiple Availability Zones.
 - **Security Groups (`modules/sg`):** Creates dynamic, rule-driven Security Groups for the ALB (public HTTP) and EC2 instances (SSH + internal ALB traffic).
 - **IAM (`modules/iam`):** Creates an EC2 IAM Role, attaches managed policies (e.g., SSM and S3 access), and wraps it in an Instance Profile.
@@ -18,10 +19,11 @@ A reusable, modular Terraform project that provisions a multi-AZ AWS network and
 
 ```text
 .
+├── backend.tf              # Remote S3 backend configuration with S3 lockfile
 ├── main.tf                 # Root module orchestration and dynamic locals
 ├── variables.tf            # Root input variable declarations
 ├── dev.tfvars              # Environment-specific values (e.g., dev, prod)
-├── .gitignore              # Excludes Terraform state, cache, and private keys
+├── .gitignore              # Excludes local state, cache, and private keys
 └── modules/
     ├── vpc/                # VPC, Subnets, IGW, and Route Tables
     ├── sg/                 # Dynamic Security Group module
@@ -34,9 +36,29 @@ A reusable, modular Terraform project that provisions a multi-AZ AWS network and
 
 ## Prerequisites
 
-1. **Terraform** (`>= 1.5.0`) installed on your machine.
+1. **Terraform** (`>= 1.10.0`) — Required for native S3 state locking via `use_lockfile = true`.
 2. **AWS CLI** configured with valid credentials (`aws configure`).
-3. **An SSH Key Pair** (`infra` and `infra.pub`) generated in the root project directory.
+3. **An existing S3 Bucket** for storing remote state and `.tflock` files.
+4. **An SSH Key Pair** (`infra` and `infra.pub`) generated in the root project directory.
+
+---
+
+## Remote State & S3 Native Locking
+
+Instead of provisioning a separate DynamoDB table for state locking, this project uses Terraform's built-in S3 lockfile mechanism (`use_lockfile = true`). When `terraform plan` or `terraform apply` runs, Terraform automatically creates a temporary `.tflock` file directly inside the S3 bucket alongside `infra_state.key` and removes it once the operation completes.
+
+```hcl
+terraform {
+  backend "s3" {
+    bucket       = "<your-terraform-state-bucket>"
+    key          = "infra_state.key"
+    use_lockfile = true
+    region       = "<your-aws-region>"
+  }
+}
+```
+
+> **Note:** Ensure your IAM user/role has `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, and `s3:ListBucket` permissions on the state bucket so Terraform can manage both the state file and the lock file.
 
 ---
 
@@ -95,10 +117,10 @@ alb_target_port = 80
 
 ### 3. Initialize, Plan, and Apply
 ```bash
-# Initialize providers and local child modules
+# Initialize the S3 backend, providers, and local child modules
 terraform init
 
-# Preview infrastructure changes
+# Preview infrastructure changes (acquires S3 lockfile automatically)
 terraform plan -var-file="dev.tfvars"
 
 # Provision the infrastructure
@@ -109,7 +131,7 @@ terraform apply -var-file="dev.tfvars"
 Once provisioned, connect to any EC2 instance using its public IP and your private key:
 
 ```bash
-ssh -i ./infra ubuntu@<EC2_PUBLIC_IP>
+ssh -i ./infra ec2-user@<EC2_PUBLIC_IP>
 ```
 
 ### 5. Clean Up Resources
