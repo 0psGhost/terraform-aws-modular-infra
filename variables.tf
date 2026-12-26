@@ -60,6 +60,17 @@ variable "ec2_ingress_rules" {
   description = "Ingress rules for the EC2 security group"
 }
 
+variable "rds_ingress_rules" {
+  type = list(object({
+    from_port   = number
+    to_port     = number
+    protocol    = string
+    cidr_blocks = list(string)
+    description = optional(string, "")
+  }))
+  description = "Ingress rules for the RDS security group"
+}
+
 # --- EC2 Variables ---
 variable "ec2_instance_count" {
   type        = number
@@ -93,4 +104,39 @@ variable "alb_target_port" {
   type        = number
   description = "Port on EC2 instances receiving ALB traffic"
   default     = 80
+}
+
+# --- RDS Variables ---
+
+variable "db_name" {
+  type = string
+}
+
+variable "db_username" {
+  type = string
+}
+
+variable "db_password" {
+  type      = string
+  sensitive = true
+}
+
+variable "db_allocated_storage" {
+  type    = number
+  default = 20
+}
+
+variable "db_engine" {
+  type    = string
+  default = "mysql" # or "postgres"
+}
+
+variable "db_engine_version" {
+  type    = string
+  default = "8.0"
+}
+
+variable "db_instance_class" {
+  type    = string
+  default = "db.t3.micro"
 }

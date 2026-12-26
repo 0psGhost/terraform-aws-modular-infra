@@ -41,6 +41,16 @@ ec2_ingress_rules = [
   }
 ]
 
+rds_ingress_rules = [
+  {
+    from_port       = 3306 # Use 5432 for PostgreSQL
+    to_port         = 3306
+    protocol        = "tcp"
+    cidr_blocks = ["10.0.0.0/16"]
+    description = "Allow HTTP from VPC/ALB"
+  }
+]
+
 # EC2 Settings
 ec2_instance_count = 1
 ec2_instance_type  = "t3.micro"
@@ -50,3 +60,12 @@ user_data          = "script.sh"
 
 # ALB Settings
 alb_target_port = 80
+
+# RDS Configuration
+db_name              = "appdb"
+db_username          = "admin"
+db_password          = "adminpassword"       # never use this in production
+db_engine            = "mysql"       # Optional if using module defaults
+db_engine_version    = "8.0"         # Optional if using module defaults
+db_instance_class    = "db.t3.micro" # Free-tier eligible
+db_allocated_storage = 20

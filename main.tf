@@ -35,6 +35,14 @@ module "ec2_sg" {
   ingress_rules = var.ec2_ingress_rules
 }
 
+module "rds_sg" {
+  source = "./modules/sg"
+
+  sg_name       = "${local.name_prefix}-rds-sg"
+  vpc_id        = module.vpc.vpc_id
+  ingress_rules = var.rds_ingress_rules
+}
+
 module "ec2" {
   source = "./modules/ec2"
 
@@ -59,4 +67,16 @@ module "alb" {
   security_group_ids  = [module.alb_sg.sg_id]
   target_instance_ids = module.ec2.instance_ids
   target_port         = var.alb_target_port
+}
+
+module "rds" {
+  source = "./modules/rds"
+
+  name_prefix        = local.name_prefix
+  environment        = var.environment
+  private_subnet_ids = module.vpc.private_subnet_ids
+  security_group_ids = [module.rds_sg.sg_id]
+  db_name            = var.db_name
+  db_username        = var.db_username
+  db_password        = var.db_password
 }
