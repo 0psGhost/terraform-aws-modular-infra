@@ -42,3 +42,13 @@ variable "iam_instance_profile" {
   description = "IAM instance profile name to attach to EC2 instances"
   default     = null
 }
+
+variable "environment" {
+  type        = string
+  description = "environment name. Eg: dev, stg, prod"
+}
+
+variable "user_data" {
+  type        = string
+  description = "bootstrap script to install during startup"
+}

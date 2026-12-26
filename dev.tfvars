@@ -42,10 +42,11 @@ ec2_ingress_rules = [
 ]
 
 # EC2 Settings
-ec2_instance_count = 3
+ec2_instance_count = 1
 ec2_instance_type  = "t3.micro"
 ec2_key_name       = "infra"
 public_key_path    = "infra.pub"
+user_data          = "script.sh"
 
 # ALB Settings
 alb_target_port = 80

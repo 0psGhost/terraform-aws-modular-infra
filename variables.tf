@@ -82,6 +82,11 @@ variable "public_key_path" {
   default     = "~/.ssh/id_ed25519.pub"
 }
 
+variable "user_data" {
+  type        = string
+  description = "bootstrap script to install during startup"
+}
+
 # --- ALB Variables ---
 
 variable "alb_target_port" {

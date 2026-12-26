@@ -46,6 +46,8 @@ module "ec2" {
   key_name             = var.ec2_key_name
   public_key_path      = var.public_key_path
   iam_instance_profile = module.iam.instance_profile_name
+  environment          = var.environment
+  user_data            = var.user_data
 }
 
 module "alb" {
@@ -57,8 +59,4 @@ module "alb" {
   security_group_ids  = [module.alb_sg.sg_id]
   target_instance_ids = module.ec2.instance_ids
   target_port         = var.alb_target_port
-}
-
-output "alb_url" {
-  value = "http://${module.alb.alb_dns_name}"
 }
